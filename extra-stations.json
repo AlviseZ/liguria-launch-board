@@ -1,0 +1,19 @@
+{
+ "fetchedAt": "2026-12-07T22:45:57Z",
+ "source": "MeteoNetwork public station pages, CC BY 4.0",
+ "stations": [
+  {
+   "code": "lig299",
+   "site": "bonassola",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola",
+   "name": "Bonassola",
+   "lat": 44.19902,
+   "lon": 9.59136,
+   "alt": 530,
+   "speed": 9.7,
+   "dir": 0.0,
+   "gust": 17.7,
+   "time": "2026-12-07T22:45:00Z"
+  }
+ ]
+}

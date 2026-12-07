@@ -1,0 +1,37 @@
+name: Update MeteoNetwork stations
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: meteonetwork
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch station readings
+        env:
+          MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
+        run: python3 scripts/fetch_meteonetwork.py
+
+      - name: Commit if the readings changed
+        run: |
+          git add extra-stations.json 2>/dev/null || exit 0
+          if git diff --cached --quiet; then
+            echo "No change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update MeteoNetwork station readings"
+          git push

@@ -236,7 +236,7 @@ footer { font-size: 12px; color: var(--muted); }
       <li>A wind direction counts as in sector within 22.5° of a listed direction, and marginal up to 40°.</li>
       <li>Light wind (below your "light" limit) is marginal, glide only, when it comes from the launch sector. From any other direction it gets its own violet mark: weak enough to launch in, but it does not come up the slope, so it is a nil-wind or tailwind take-off. From a listed lee direction it stays a no.</li>
       <li>Model check: the main verdict uses the Open-Meteo best-match forecast. The chips under each strip show what ICON-2I, ICON-D2, AROME, ICON-EU and ECMWF say for the same launch and day. The 2 km models only reach two or three days ahead. A model is left out on the days when the main forecast is that same model. When they disagree, trust the verdict less.</li>
-      <li>Measured: the latest reading from the nearest ARPAL anemometer within 15 km, coloured against the launch sector. A station in a harbour or on another ridge can read very differently from the launch.</li>
+      <li>Measured: the latest reading from a station at the launch where there is one (MeteoNetwork, updated about every 15 minutes), otherwise from the nearest ARPAL anemometer within 15 km, coloured against the launch sector. A station in a harbour or on another ridge can read very differently from the launch.</li>
       <li>Week overview: each cell is one day, with the mean daylight wind in km/h, the rain total over the 24 hours and the longest flyable window, plus how many of the other models call the day flyable. Tap a day to open its hourly board.</li>
     </ul>
     <h2>Your limits</h2>
@@ -258,7 +258,7 @@ footer { font-size: 12px; color: var(--muted); }
     </ul>
   </section>
 
-  <footer>Site data: <a href="https://parapendioliguria.it/decolli-parapendio-liguria/">parapendioliguria.it</a>, <a href="https://www.finalevolo.it/sitiliguria.htm">finalevolo.it</a>, <a href="https://www.montagnadilombardia.com/liguria.html">montagnadilombardia.com</a>, <a href="https://www.marcocilli.it/hobbies/vololibero_ponenteflight/vololiberodecolli.html">Ponente Flight</a>, <a href="http://www.rocchettanervina.com/luca/parapendio.html">rocchettanervina.com</a>, <a href="https://www.paragliding365.com/index-p-flightarea1_17_167.html">paragliding365.com</a>, <a href="https://www.openstreetmap.org/">OpenStreetMap</a>. Stations: <a href="https://omirl.regione.liguria.it/">ARPAL OMIRL</a>. Forecast: <a href="https://open-meteo.com/">Open-Meteo</a>. Times are Europe/Rome.</footer>
+  <footer>Site data: <a href="https://parapendioliguria.it/decolli-parapendio-liguria/">parapendioliguria.it</a>, <a href="https://www.finalevolo.it/sitiliguria.htm">finalevolo.it</a>, <a href="https://www.montagnadilombardia.com/liguria.html">montagnadilombardia.com</a>, <a href="https://www.marcocilli.it/hobbies/vololibero_ponenteflight/vololiberodecolli.html">Ponente Flight</a>, <a href="http://www.rocchettanervina.com/luca/parapendio.html">rocchettanervina.com</a>, <a href="https://www.paragliding365.com/index-p-flightarea1_17_167.html">paragliding365.com</a>, <a href="https://www.openstreetmap.org/">OpenStreetMap</a>. Stations: <a href="https://omirl.regione.liguria.it/">ARPAL OMIRL</a>, <a href="https://www.meteonetwork.eu/">MeteoNetwork</a> (CC BY 4.0). Forecast: <a href="https://open-meteo.com/">Open-Meteo</a>. Times are Europe/Rome.</footer>
 </div>
 
 <script>
@@ -597,14 +597,24 @@ function parseStations(list) {
     .filter(x => x.speed != null && x.dir != null && now - x.t.getTime() < 3 * 3600e3);
 }
 
+// MeteoNetwork stations at launches, refreshed every 15 min by a GitHub workflow into extra-stations.json.
+async function fetchExtraStations() {
+  const res = await fetch("extra-stations.json", { cache: "no-store" });
+  if (!res.ok) throw new Error("no extra stations");
+  const data = await res.json(), now = Date.now();
+  return (data.stations || []).map(x => ({ name: x.name, lat: x.lat, lon: x.lon, alt: x.alt, speed: x.speed, gust: x.gust,
+      dir: x.dir, t: new Date(x.time), site: x.site, url: x.url, net: "MeteoNetwork" }))
+    .filter(x => x.speed != null && x.dir != null && x.lat != null && now - x.t.getTime() < 3 * 3600e3);
+}
+
 function distKm(aLat, aLon, bLat, bLon) {
   const r = Math.PI / 180, x = (bLon - aLon) * r * Math.cos((aLat + bLat) / 2 * r), y = (bLat - aLat) * r;
   return Math.sqrt(x * x + y * y) * 6371;
 }
 
 function nearStations(site) {
-  if (!state.stations) return [];
-  return state.stations.map(st => ({ st, km: distKm(site.lat, site.lon, st.lat, st.lon) }))
+  const all = (state.stations || []).concat(state.extra || []);
+  return all.map(st => ({ st, km: st.site === site.id ? 0 : distKm(site.lat, site.lon, st.lat, st.lon) }))
     .filter(x => x.km <= 15).sort((a, b) => a.km - b.km).slice(0, 2);
 }
 
@@ -673,7 +683,7 @@ function modelVerdicts(site, day) {
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
-const state = { forecast: exampleForecast(), models: null, stations: null, live: false, day: 0, view: "day", area: "all", best: false, open: new Set() };
+const state = { forecast: exampleForecast(), models: null, stations: null, extra: null, live: false, day: 0, view: "day", area: "all", best: false, open: new Set() };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hh = h => String(h).padStart(2, "0") + ":00";
@@ -849,12 +859,15 @@ function renderDay() {
       `<span class="mchip ${m.verdict === "no" ? "" : m.verdict}">${esc(m.label)} ${m.verdict === "go" ? m.win[0] + "–" + m.win[1] : m.verdict === "marg" ? "marg." : m.verdict === "off" ? "light off" : m.verdict === "closed" ? "closed" : "no"}</span>`).join("")}</div>` : "";
     const near = nearStations(s);
     const stLine = x => {
-      const v = judge(s, { speed: x.st.speed, gust: x.st.speed, dir: x.st.dir, rain: 0, code: 0 });
-      return `<span class="mchip ${v.level === "no" ? "" : v.level}">${Math.round(x.st.speed)} km/h ${compass(x.st.dir)}</span> ${esc(x.st.name)}, ${x.km < 10 ? x.km.toFixed(1) : Math.round(x.km)} km away at ${x.st.alt} m, ${stationTime(x.st)}`;
+      const v = judge(s, { speed: x.st.speed, gust: x.st.gust != null ? x.st.gust : x.st.speed, dir: x.st.dir, rain: 0, code: 0 });
+      const gust = x.st.gust != null ? `, gusts ${Math.round(x.st.gust)}` : "";
+      const where = x.st.site === s.id ? "at the launch" : `${x.km < 10 ? x.km.toFixed(1) : Math.round(x.km)} km away at ${Math.round(x.st.alt)} m`;
+      const name = x.st.url ? `<a href="${x.st.url}" target="_blank" rel="noopener">${esc(x.st.name)}</a>` : esc(x.st.name);
+      return `<span class="mchip ${v.level === "no" ? "" : v.level}">${Math.round(x.st.speed)} km/h ${compass(x.st.dir)}${gust}</span> ${name}${x.st.net ? " (" + x.st.net + ")" : ""}, ${where}, ${stationTime(x.st)}`;
     };
     const nowLine = near.length ? `<div class="nowline"><b>Measured now:</b> ${stLine(near[0])}</div>` : "";
-    const stFacts = state.stations
-      ? (near.length ? near.map(stLine).join("<br>") : "No ARPAL anemometer within 15 km.")
+    const stFacts = state.stations || state.extra
+      ? (near.length ? near.map(stLine).join("<br>") : "No station reading within 15 km.")
       : "Station data is not available on this page.";
     const link = s.link ? `<dt>Live</dt><dd><a href="${s.link[1]}">${esc(s.link[0])}</a></dd>` : "";
     return `<article class="site v-${a.verdict}">
@@ -975,6 +988,7 @@ async function loadSnapshot() {
   render();
 }
 
+fetchExtraStations().then(x => { state.extra = x; render(); }).catch(() => {});
 loadSnapshot().catch(() => {}).then(() => {
   fetchStations().then(st => { state.stations = st; if (state.live) liveStatus(); render(); }).catch(() => {});
   return fetchLive();

@@ -1,19 +1,114 @@
 {
- "fetchedAt": "2026-12-07T22:45:57Z",
+ "fetchedAt": "2026-12-07T23:16:29Z",
  "source": "MeteoNetwork public station pages, CC BY 4.0",
  "stations": [
   {
-   "code": "lig299",
-   "site": "bonassola",
-   "url": "https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola",
-   "name": "Bonassola",
-   "lat": 44.19902,
-   "lon": 9.59136,
-   "alt": 530,
-   "speed": 9.7,
+   "code": "lig379",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig379-stazione-meteorologica-di-casa-della-miniera",
+   "name": "Beigua, Casa della Miniera",
+   "lat": 44.428,
+   "lon": 8.597,
+   "alt": 1072,
+   "speed": 29.9,
    "dir": 0.0,
+   "gust": 41.4,
+   "time": "2026-12-07T23:06:00Z"
+  },
+  {
+   "code": "lig391",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig391-stazione-meteorologica-di-monte-santa-croce",
+   "name": "Monte Santa Croce (Monterosso)",
+   "lat": 44.149,
+   "lon": 9.679,
+   "alt": 619,
+   "speed": 0.7,
+   "dir": 180.0,
+   "gust": 7.9,
+   "time": "2026-12-07T23:06:00Z"
+  },
+  {
+   "code": "lig382",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig382-stazione-meteorologica-di-via-canavelle",
+   "name": "Varazze, via Canavelle",
+   "lat": 44.385,
+   "lon": 8.579,
+   "alt": 377,
+   "speed": 2.2,
+   "dir": 135.0,
+   "gust": 45.4,
+   "time": "2026-12-07T23:06:00Z"
+  },
+  {
+   "code": "lig350",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig350-stazione-meteorologica-di-pluvio-1",
+   "name": "Carpe (Toirano), Pluvio 1",
+   "lat": 44.126,
+   "lon": 8.164,
+   "alt": 375,
+   "speed": 2.5,
+   "dir": 180.0,
+   "gust": 17.6,
+   "time": "2026-12-07T23:06:00Z"
+  },
+  {
+   "code": "lig365",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig365-stazione-meteorologica-di-chiesa-san-bernardo-carpe",
+   "name": "Carpe (Toirano), San Bernardo",
+   "lat": 44.142,
+   "lon": 8.163,
+   "alt": 372,
+   "speed": 4.0,
+   "dir": 45.0,
+   "gust": 23.8,
+   "time": "2026-12-07T23:02:00Z"
+  },
+  {
+   "code": "lig336",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig336-stazione-meteorologica-di-tovo",
+   "name": "Tovo (Andora)",
+   "lat": 43.967,
+   "lon": 8.102,
+   "alt": 368,
+   "speed": 0.4,
+   "dir": 67.5,
+   "gust": 8.3,
+   "time": "2026-12-07T23:06:00Z"
+  },
+  {
+   "code": "lig338",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig338-stazione-meteorologica-di-suvero",
+   "name": "Suvero",
+   "lat": 44.265,
+   "lon": 9.776,
+   "alt": 654,
+   "speed": 2.5,
+   "dir": 67.5,
+   "gust": 11.2,
+   "time": "2026-12-07T23:06:00Z"
+  },
+  {
+   "code": "lig368",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig368-stazione-meteorologica-di-termi",
+   "name": "Termi (Vado Ligure)",
+   "lat": 44.278,
+   "lon": 8.412,
+   "alt": 216,
+   "speed": 19.1,
+   "dir": 315.0,
+   "gust": 47.2,
+   "time": "2026-12-07T23:06:00Z"
+  },
+  {
+   "code": "lig299",
+   "url": "https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola",
+   "name": "Bonassola village",
+   "lat": 44.183,
+   "lon": 9.582,
+   "alt": 6,
+   "speed": 4.8,
+   "dir": 22.5,
    "gust": 17.7,
-   "time": "2026-12-07T22:45:00Z"
+   "time": "2026-12-07T23:13:00Z"
   }
  ]
 }

@@ -9,16 +9,19 @@ Credentials, from repository secrets:
   token encrypted with the password in TOKEN_FILE (saved in the Actions cache between runs)
   and logs in again only when MeteoNetwork refuses it. A new token can be created at most
   once an hour, so logging in on every run would fail.
-Without any of them the script leaves the existing file untouched and exits successfully.
+Without any of them the script reads the station's public page instead (no account needed):
+it carries the latest wind, gust, direction and the time of that reading.
 """
+import html
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 API = "https://api.meteonetwork.it/v3/data-realtime/"
 LOGIN = "https://api.meteonetwork.it/v3/login"
@@ -31,6 +34,8 @@ STATIONS = {
     "lig299": {
         "site": "bonassola",
         "url": "https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola",
+        # The public page has no position: the station stands at the launch.
+        "name": "Bonassola", "lat": 44.19902, "lon": 9.59136, "alt": 530,
     },
 }
 
@@ -127,6 +132,77 @@ def get_token(force_login=False):
     return token, False
 
 
+COMPASS16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+# Italian pages may write West as O.
+CARDINAL = {c: i * 22.5 for i, c in enumerate(COMPASS16)}
+CARDINAL.update({c.replace("W", "O"): v for c, v in list(CARDINAL.items()) if "W" in c})
+
+
+def parse_public_page(page, now=None):
+    """Latest reading from a MeteoNetwork station page, or None if it cannot be read."""
+    now = now or datetime.now(timezone.utc)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<script.*?</script>|<style.*?</style>", " ", page)))
+    text = re.sub(r"\s+", " ", text)
+    wind = re.search(r"Vento ([\d.,]+) km/h \(([A-Z]{1,3})\)", text)
+    gust = re.search(r"Raffica ([\d.,]+) km/h", text)
+    # The page builds "Ultimo rilevamento alle HH:MM" in script from the UTC hour and minute.
+    when = re.search(r"maxTHour\s*=\s*(\d+)\s*-\s*hours;\s*let maxTMin\s*=\s*(\d+)", page)
+    if not wind or not when or wind.group(2) not in CARDINAL:
+        return None
+    t = now.replace(hour=int(when.group(1)), minute=int(when.group(2)), second=0, microsecond=0)
+    if t > now + timedelta(minutes=5):  # a reading from late yesterday
+        t -= timedelta(days=1)
+    return {
+        "speed": float(wind.group(1).replace(",", ".")),
+        "dir": CARDINAL[wind.group(2)],
+        "gust": float(gust.group(1).replace(",", ".")) if gust else None,
+        "time": t.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def read_public(code, meta):
+    req = urllib.request.Request(meta["url"], headers={"User-Agent": UA, "Accept": "text/html"})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        page = res.read().decode("utf-8", errors="replace")
+    reading = parse_public_page(page)
+    if not reading:
+        print(f"{code}: public page not readable (layout changed?)", file=sys.stderr)
+        return None
+    return {"code": code, "site": meta["site"], "url": meta["url"], "name": meta["name"],
+            "lat": meta["lat"], "lon": meta["lon"], "alt": meta["alt"], **reading}
+
+
+def write(stations, source):
+    data = {
+        "fetchedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "source": source,
+        "stations": stations,
+    }
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
+
+
+def main_public():
+    stations = []
+    for i, (code, meta) in enumerate(STATIONS.items()):
+        if i:
+            time.sleep(5)
+        try:
+            st = read_public(code, meta)
+        except Exception as err:
+            print(f"{code}: {err}", file=sys.stderr)
+            continue
+        if st:
+            print(f"{code}: {st}")
+            stations.append(st)
+    if not stations:
+        print("No readings this time: existing file left as it is.")
+        return 0
+    write(stations, "MeteoNetwork public station pages, CC BY 4.0")
+    return 0
+
+
 def main():
     try:
         token, can_retry = get_token()
@@ -135,8 +211,8 @@ def main():
               " a new token can be created at most once an hour.", file=sys.stderr)
         return 1
     if not token:
-        print("No MeteoNetwork credentials set (MNW_TOKEN, or MNW_EMAIL and MNW_PASSWORD): nothing to do.")
-        return 0
+        print("No MeteoNetwork credentials set: reading the public station pages.")
+        return main_public()
 
     stations = []
     for i, (code, meta) in enumerate(STATIONS.items()):
@@ -182,14 +258,7 @@ def main():
         print("No readings this time: existing file left as it is.")
         return 0
 
-    data = {
-        "fetchedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": "MeteoNetwork, CC BY 4.0",
-        "stations": stations,
-    }
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
-        f.write("\n")
+    write(stations, "MeteoNetwork API, CC BY 4.0")
     return 0
 
 

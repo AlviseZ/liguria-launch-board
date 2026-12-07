@@ -29,14 +29,28 @@ TOKEN_FILE = os.path.join(os.path.dirname(__file__), "..", ".mnw-token.enc")
 UA = "liguria-launch-board (github.com/AlviseZ/liguria-launch-board)"
 OUT = os.path.join(os.path.dirname(__file__), "..", "extra-stations.json")
 
-# MeteoNetwork station code -> launch id on the board, and the public station page.
+# MeteoNetwork stations with an anemometer, near a launch and at a useful height.
+# Chosen from all Ligurian stations (Dec 2026); position and height from each station's details page.
+# Stations that only mirror an ARPAL anemometer are left out: the board reads ARPAL directly.
 STATIONS = {
-    "lig299": {
-        "site": "bonassola",
-        "url": "https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola",
-        # The public page has no position: the station stands at the launch.
-        "name": "Bonassola", "lat": 44.19902, "lon": 9.59136, "alt": 530,
-    },
+    "lig379": {"name": "Beigua, Casa della Miniera", "lat": 44.428, "lon": 8.597, "alt": 1072,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig379-stazione-meteorologica-di-casa-della-miniera"},
+    "lig391": {"name": "Monte Santa Croce (Monterosso)", "lat": 44.149, "lon": 9.679, "alt": 619,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig391-stazione-meteorologica-di-monte-santa-croce"},
+    "lig382": {"name": "Varazze, via Canavelle", "lat": 44.385, "lon": 8.579, "alt": 377,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig382-stazione-meteorologica-di-via-canavelle"},
+    "lig350": {"name": "Carpe (Toirano), Pluvio 1", "lat": 44.126, "lon": 8.164, "alt": 375,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig350-stazione-meteorologica-di-pluvio-1"},
+    "lig365": {"name": "Carpe (Toirano), San Bernardo", "lat": 44.142, "lon": 8.163, "alt": 372,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig365-stazione-meteorologica-di-chiesa-san-bernardo-carpe"},
+    "lig336": {"name": "Tovo (Andora)", "lat": 43.967, "lon": 8.102, "alt": 368,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig336-stazione-meteorologica-di-tovo"},
+    "lig338": {"name": "Suvero", "lat": 44.265, "lon": 9.776, "alt": 654,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig338-stazione-meteorologica-di-suvero"},
+    "lig368": {"name": "Termi (Vado Ligure)", "lat": 44.278, "lon": 8.412, "alt": 216,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig368-stazione-meteorologica-di-termi"},
+    "lig299": {"name": "Bonassola village", "lat": 44.183, "lon": 9.582, "alt": 6,
+              "url": "https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola"},
 }
 
 
@@ -143,18 +157,21 @@ def parse_public_page(page, now=None):
     now = now or datetime.now(timezone.utc)
     text = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<script.*?</script>|<style.*?</style>", " ", page)))
     text = re.sub(r"\s+", " ", text)
-    wind = re.search(r"Vento ([\d.,]+) km/h \(([A-Z]{1,3})\)", text)
+    wind = re.search(r"Vento ([\d.,]+) km/h \(([A-Z]{1,3}|--)\)", text)
     gust = re.search(r"Raffica ([\d.,]+) km/h", text)
     # The page builds "Ultimo rilevamento alle HH:MM" in script from the UTC hour and minute.
     when = re.search(r"maxTHour\s*=\s*(\d+)\s*-\s*hours;\s*let maxTMin\s*=\s*(\d+)", page)
-    if not wind or not when or wind.group(2) not in CARDINAL:
+    if not wind or not when or not gust:  # no gust value: the station has no anemometer
+        return None
+    calm = wind.group(2) == "--"
+    if not calm and wind.group(2) not in CARDINAL:
         return None
     t = now.replace(hour=int(when.group(1)), minute=int(when.group(2)), second=0, microsecond=0)
     if t > now + timedelta(minutes=5):  # a reading from late yesterday
         t -= timedelta(days=1)
     return {
         "speed": float(wind.group(1).replace(",", ".")),
-        "dir": CARDINAL[wind.group(2)],
+        "dir": None if calm else CARDINAL[wind.group(2)],
         "gust": float(gust.group(1).replace(",", ".")) if gust else None,
         "time": t.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
@@ -168,7 +185,7 @@ def read_public(code, meta):
     if not reading:
         print(f"{code}: public page not readable (layout changed?)", file=sys.stderr)
         return None
-    return {"code": code, "site": meta["site"], "url": meta["url"], "name": meta["name"],
+    return {"code": code, "url": meta["url"], "name": meta["name"],
             "lat": meta["lat"], "lon": meta["lon"], "alt": meta["alt"], **reading}
 
 
@@ -187,7 +204,7 @@ def main_public():
     stations = []
     for i, (code, meta) in enumerate(STATIONS.items()):
         if i:
-            time.sleep(5)
+            time.sleep(4)
         try:
             st = read_public(code, meta)
         except Exception as err:
@@ -241,7 +258,6 @@ def main():
             continue
         stations.append({
             "code": code,
-            "site": meta["site"],
             "url": meta["url"],
             "name": row.get("name") or code,
             "lat": num(row.get("latitude")),

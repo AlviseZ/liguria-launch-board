@@ -252,9 +252,9 @@ footer { font-size: 12px; color: var(--muted); }
     <ul>
       <li>This is a model forecast for wind at 10 m above ground on a grid of a few kilometres. It does not see local sea breeze, rotor, thermals or cloud base. The windsock and the local pilots decide.</li>
       <li>Launches that land on a beach are closed from 1 May to 30 September. The board marks them closed on those dates.</li>
-      <li>Launch positions come from published sources where one exists, checked against terrain height. Four use a nearby landmark and two are estimates: each launch says which it is.</li>
+      <li>Launch positions come from published sources where one exists, checked against terrain height. Three use a nearby landmark and two are estimates: each launch says which it is.</li>
       <li>Wind sectors come from pilot websites of different ages. Where they disagree the board takes the cautious reading and says so in the site notes. Landing agreements and access rules change: check with the local club.</li>
-      <li>Live stations: <a href="https://omirl.regione.liguria.it/">ARPAL OMIRL network</a>, <a href="https://holfuy.com/it/camera/855">Bergeggi (Holfuy)</a>, <a href="https://holfuy.com/it/weather/962">Finale Ligure (Holfuy)</a>.</li>
+      <li>Live stations: <a href="https://omirl.regione.liguria.it/">ARPAL OMIRL network</a>, <a href="https://holfuy.com/it/camera/855">Bergeggi (Holfuy)</a>, <a href="https://holfuy.com/it/weather/962">Finale Ligure (Holfuy)</a>, <a href="https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola">Bonassola launch (MeteoNetwork)</a>.</li>
     </ul>
   </section>
 
@@ -275,7 +275,8 @@ const SOURCES = {
   PF: ["Ponente Flight", "https://www.marcocilli.it/hobbies/vololibero_ponenteflight/vololiberodecolli.html"],
   RN: ["rocchettanervina.com", "http://www.rocchettanervina.com/luca/parapendio.html"],
   P3: ["paragliding365.com", "https://www.paragliding365.com/index-p-flightarea1_17_167.html"],
-  OSM: ["OpenStreetMap", "https://www.openstreetmap.org/"]
+  OSM: ["OpenStreetMap", "https://www.openstreetmap.org/"],
+  LP: ["position from a local pilot", "https://www.google.com/maps/search/?api=1&query=44.19902,9.591362"]
 };
 
 // Ordered west to east. "gps: true" means the coordinates come from a published source;
@@ -397,11 +398,12 @@ const SITES = [
     landing: "Riva Trigoso beach.",
     access: "A12 exit Sestri Levante, follow Riva Trigoso. 4x4 only, or about 35 min on foot.",
     notes: "Small, narrow, flat earth launch. Overflying the shipyard is forbidden (military area)." },
-  { id: "bonassola", name: "Bonassola", town: "Bonassola (SP)", area: "La Spezia", alt: 530, lat: 44.18587, lon: 9.60202, near: "Position of the Monte Rossola summit, chosen because its height matches the launch. Not confirmed as the launch.",
-    good: ["SE", "S", "SW"], marginal: [], avoid: [], beach: true, src: ["PL"],
+  { id: "bonassola", name: "Bonassola", town: "Bonassola (SP)", area: "La Spezia", alt: 530, lat: 44.19902, lon: 9.59136, gps: true,
+    good: ["SE", "S", "SW"], marginal: [], avoid: [], beach: true, src: ["PL", "LP"],
     landing: "Small beach squeezed between two headlands. Check the space available.",
     access: "A12 exit Carrodano or Deiva, follow Bonassola. 10 min on foot.",
-    notes: "Wide grass launch." },
+    notes: "Wide grass launch. A MeteoNetwork weather station stands at the launch.",
+    link: ["MeteoNetwork station at the launch", "https://www.meteonetwork.eu/it/weather-station/lig299-stazione-meteorologica-di-bonassola"] },
   { id: "monterosso", name: "Monterosso", town: "Monterosso al Mare (SP)", area: "La Spezia", alt: 550, lat: 44.15269, lon: 9.66957, gps: true,
     good: ["S", "SE"], marginal: ["SW"], avoid: [], beach: true, src: ["PL", "ML", "P3"],
     landing: "Beach, often with very little room.",
@@ -880,7 +882,7 @@ function renderDay() {
             <dt>Season</dt><dd>${s.beach ? "Beach landing: closed 1 May to 30 September." : "No summer beach closure listed."}</dd>
             <dt>Stations</dt><dd>${stFacts}</dd>
             ${link}
-            <dt>Map</dt><dd>${mapLinks(s)}. ${s.gps ? "Launch coordinates from a published source: check them against the site before trusting the last metres." : s.near ? esc(s.near) : "Estimated position: it shows the area, not the launch itself."}</dd>
+            <dt>Map</dt><dd>${mapLinks(s)}. ${s.gps && s.src.includes("LP") ? "Exact launch position given by a local pilot." : s.gps ? "Launch coordinates from a published source: check them against the site before trusting the last metres." : s.near ? esc(s.near) : "Estimated position: it shows the area, not the launch itself."}</dd>
             <dt>Sources</dt><dd>${s.src.map(k => `<a href="${SOURCES[k][1]}">${esc(SOURCES[k][0])}</a>`).join(", ")}${s.src.length === 1 ? " (single source)" : ""}</dd>
           </dl>
           <div class="tablewrap"><table>

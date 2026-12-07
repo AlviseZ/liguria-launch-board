@@ -19,10 +19,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The MeteoNetwork token, encrypted with the account password, kept between runs.
+      - name: Restore cached token
+        uses: actions/cache/restore@v4
+        with:
+          path: .mnw-token.enc
+          key: mnw-token-${{ github.run_id }}
+          restore-keys: mnw-token-
+
       - name: Fetch station readings
+        id: fetch
         env:
           MNW_TOKEN: ${{ secrets.MNW_TOKEN }}
+          MNW_EMAIL: ${{ secrets.MNW_EMAIL }}
+          MNW_PASSWORD: ${{ secrets.MNW_PASSWORD }}
         run: python3 scripts/fetch_meteonetwork.py
+
+      - name: Save new token
+        if: steps.fetch.outputs.new_token == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .mnw-token.enc
+          key: mnw-token-${{ github.run_id }}
 
       - name: Commit if the readings changed
         run: |

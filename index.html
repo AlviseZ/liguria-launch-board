@@ -195,7 +195,7 @@ footer { font-size: 12px; color: var(--muted); }
 <div class="wrap">
   <header>
     <h1>Liguria <span>Launch Board</span></h1>
-    <p class="lede">Twenty-five paragliding launches from Ospedaletti to the Cinque Terre, cross-checked on several pilot sources. For each one: the wind sector it works with, whether the forecast makes it flyable, and during which hours.</p>
+    <p class="lede">Twenty-seven paragliding launches from Ospedaletti to the Cinque Terre, cross-checked on several pilot sources. For each one: the wind sector it works with, whether the forecast makes it flyable, and during which hours.</p>
   </header>
 
   <div id="status" class="status"><span class="dot"></span><div id="statusText">Loading forecast…</div></div>
@@ -277,6 +277,7 @@ const SOURCES = {
   RN: ["rocchettanervina.com", "http://www.rocchettanervina.com/luca/parapendio.html"],
   P3: ["paragliding365.com", "https://www.paragliding365.com/index-p-flightarea1_17_167.html"],
   OSM: ["OpenStreetMap", "https://www.openstreetmap.org/"],
+  APPI: ["APPI site guide", "https://flyappi.org/flyzone/6857/"],
   LP: ["position from a local pilot", "https://www.google.com/maps/search/?api=1&query=44.19902,9.591362"]
 };
 
@@ -368,6 +369,20 @@ const SITES = [
     landing: "Cogoleto beach, far east end by the Lerone stream mouth. Emergency fields and the Arenzano golf course as alternatives.",
     access: "A10 exit Arenzano or Varazze, Beigua park road to Rifugio Pratorotondo. About 1 h by car plus 20 min on foot.",
     notes: "Large grass launch." },
+  { id: "praglia", name: "Praglia", town: "Ceranesi (GE)", area: "Genova", alt: 880, lat: 44.5155, lon: 8.8182, gps: true,
+    good: ["NE", "S"], marginal: ["E", "SE"], avoid: [], beach: false, src: ["APPI"],
+    landing: "Grass field near Campasso, not visible from the launch.",
+    access: "A7 exit Genova-Bolzaneto, SP4 towards Piani di Praglia. Parking right behind the launch.",
+    notes: "Avoid with strong S wind. Thermal and cross-country site. Height taken from Colla di Praglia, 150 m away.",
+    conflict: "Single source: an imported APPI listing with no description. Sectors read from its wind rose (main NE and S, also E and SE). Check them with local pilots.",
+    link: ["APPI page", "https://flyappi.org/flyzone/6857/"] },
+  { id: "leco", name: "Monte Leco", town: "Campomorone (GE)", area: "Genova", alt: 1070, lat: 44.5635, lon: 8.8722, near: "Position of the Monte Leco summit, as given by the APPI listing. The launch is on or near it.",
+    good: ["N", "E"], marginal: ["SE", "S", "SW"], avoid: [], beach: false, src: ["APPI"],
+    landing: "Not described. The APPI listing places it towards Isoverde, below the mountain to the south.",
+    access: "Signposted paths from Passo della Bocchetta or from Isoverde (Campomorone).",
+    notes: "Thermal site.",
+    conflict: "Single source: an imported APPI listing with no description. Its wind rose marks N and E as main and SE, S, SW as possible, but leaves NE out, which looks like an error. Check with local pilots before trusting the verdicts.",
+    link: ["APPI page", "https://flyappi.org/flyzone/6741/"] },
   { id: "creto", name: "Creto", town: "Genova, Molassana (GE)", area: "Genova", alt: 620, lat: 44.47639, lon: 9.00583, gps: true,
     good: ["S", "SW"], marginal: ["SE"], avoid: [], beach: false, src: ["FV", "P3"],
     landing: "Official field at 320 m, very technical. Alternatives listed by the source: Prati Casilinida, the Antichi meadow, the slope behind the Creto villas.",
@@ -897,7 +912,7 @@ function renderDay() {
             <dt>Landing</dt><dd>${esc(s.landing)}</dd>
             <dt>Access</dt><dd>${esc(s.access)}</dd>
             <dt>Notes</dt><dd>${esc(s.notes)}</dd>
-            ${s.conflict ? `<dt>Sources differ</dt><dd>${esc(s.conflict)}</dd>` : ""}
+            ${s.conflict ? `<dt>${s.src.length === 1 ? "Data quality" : "Sources differ"}</dt><dd>${esc(s.conflict)}</dd>` : ""}
             <dt>Season</dt><dd>${s.beach ? "Beach landing: closed 1 May to 30 September." : "No summer beach closure listed."}</dd>
             <dt>Stations</dt><dd>${stFacts}</dd>
             ${link}

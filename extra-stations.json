@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-14T22:21:15Z",
+ "fetchedAt": "2026-12-15T16:07:21Z",
  "source": "MeteoNetwork public station pages, CC BY 4.0",
  "stations": [
   {
@@ -9,10 +9,10 @@
    "lat": 44.428,
    "lon": 8.597,
    "alt": 1072,
-   "speed": 7.2,
-   "dir": 0.0,
-   "gust": 28.8,
-   "time": "2026-12-14T22:06:00Z"
+   "speed": 10.4,
+   "dir": 180.0,
+   "gust": 28.1,
+   "time": "2026-12-15T15:58:00Z"
   },
   {
    "code": "lig391",
@@ -21,22 +21,10 @@
    "lat": 44.149,
    "lon": 9.679,
    "alt": 619,
-   "speed": 0.0,
-   "dir": 180.0,
-   "gust": 7.9,
-   "time": "2026-12-14T22:06:00Z"
-  },
-  {
-   "code": "lig382",
-   "url": "https://www.meteonetwork.eu/it/weather-station/lig382-stazione-meteorologica-di-via-canavelle",
-   "name": "Varazze, via Canavelle",
-   "lat": 44.385,
-   "lon": 8.579,
-   "alt": 377,
    "speed": 0.7,
    "dir": 157.5,
-   "gust": 10.8,
-   "time": "2026-12-14T07:30:00Z"
+   "gust": 6.1,
+   "time": "2026-12-15T15:58:00Z"
   },
   {
    "code": "lig350",
@@ -45,10 +33,10 @@
    "lat": 44.126,
    "lon": 8.164,
    "alt": 375,
-   "speed": 2.5,
-   "dir": 22.5,
-   "gust": 11.9,
-   "time": "2026-12-14T22:06:00Z"
+   "speed": 0.4,
+   "dir": 180.0,
+   "gust": 12.2,
+   "time": "2026-12-15T15:58:00Z"
   },
   {
    "code": "lig365",
@@ -57,10 +45,10 @@
    "lat": 44.142,
    "lon": 8.163,
    "alt": 372,
-   "speed": 2.9,
-   "dir": 22.5,
+   "speed": 0.0,
+   "dir": 135.0,
    "gust": 9.0,
-   "time": "2026-12-14T22:06:00Z"
+   "time": "2026-12-15T15:58:00Z"
   },
   {
    "code": "lig336",
@@ -69,10 +57,10 @@
    "lat": 43.967,
    "lon": 8.102,
    "alt": 368,
-   "speed": 0.7,
-   "dir": 22.5,
-   "gust": 7.2,
-   "time": "2026-12-14T22:06:00Z"
+   "speed": 1.4,
+   "dir": 112.5,
+   "gust": 9.4,
+   "time": "2026-12-15T15:58:00Z"
   },
   {
    "code": "lig338",
@@ -81,10 +69,10 @@
    "lat": 44.265,
    "lon": 9.776,
    "alt": 654,
-   "speed": 1.8,
-   "dir": 157.5,
-   "gust": 207.7,
-   "time": "2026-12-14T22:10:00Z"
+   "speed": 2.2,
+   "dir": 247.5,
+   "gust": 10.8,
+   "time": "2026-12-15T15:57:00Z"
   },
   {
    "code": "lig368",
@@ -93,10 +81,10 @@
    "lat": 44.278,
    "lon": 8.412,
    "alt": 216,
-   "speed": 0.7,
-   "dir": 247.5,
-   "gust": 10.4,
-   "time": "2026-12-14T22:10:00Z"
+   "speed": 1.4,
+   "dir": 180.0,
+   "gust": 20.9,
+   "time": "2026-12-15T15:58:00Z"
   },
   {
    "code": "lig299",
@@ -105,10 +93,10 @@
    "lat": 44.183,
    "lon": 9.582,
    "alt": 6,
-   "speed": 3.2,
-   "dir": 22.5,
-   "gust": 16.1,
-   "time": "2026-12-14T22:13:00Z"
+   "speed": 1.6,
+   "dir": 315.0,
+   "gust": 12.9,
+   "time": "2026-12-15T16:05:00Z"
   }
  ]
 }

@@ -1,19 +1,7 @@
 {
- "fetchedAt": "2026-12-19T23:26:40Z",
+ "fetchedAt": "2026-12-20T02:18:33Z",
  "source": "MeteoNetwork public station pages, CC BY 4.0",
  "stations": [
-  {
-   "code": "lig379",
-   "url": "https://www.meteonetwork.eu/it/weather-station/lig379-stazione-meteorologica-di-casa-della-miniera",
-   "name": "Beigua, Casa della Miniera",
-   "lat": 44.428,
-   "lon": 8.597,
-   "alt": 1072,
-   "speed": 0.0,
-   "dir": null,
-   "gust": 45.0,
-   "time": "2026-12-19T23:18:00Z"
-  },
   {
    "code": "lig391",
    "url": "https://www.meteonetwork.eu/it/weather-station/lig391-stazione-meteorologica-di-monte-santa-croce",
@@ -21,10 +9,10 @@
    "lat": 44.149,
    "lon": 9.679,
    "alt": 619,
-   "speed": 4.7,
-   "dir": 270.0,
-   "gust": 22.0,
-   "time": "2026-12-19T23:14:00Z"
+   "speed": 0.0,
+   "dir": null,
+   "gust": 13.7,
+   "time": "2026-12-20T02:10:00Z"
   },
   {
    "code": "lig350",
@@ -33,10 +21,10 @@
    "lat": 44.126,
    "lon": 8.164,
    "alt": 375,
-   "speed": 1.4,
-   "dir": 292.5,
-   "gust": 13.3,
-   "time": "2026-12-19T23:14:00Z"
+   "speed": 5.0,
+   "dir": 270.0,
+   "gust": 31.3,
+   "time": "2026-12-20T02:10:00Z"
   },
   {
    "code": "lig365",
@@ -46,9 +34,9 @@
    "lon": 8.163,
    "alt": 372,
    "speed": 1.4,
-   "dir": 157.5,
-   "gust": 18.0,
-   "time": "2026-12-19T23:14:00Z"
+   "dir": 90.0,
+   "gust": 16.9,
+   "time": "2026-12-20T02:04:00Z"
   },
   {
    "code": "lig336",
@@ -57,10 +45,10 @@
    "lat": 43.967,
    "lon": 8.102,
    "alt": 368,
-   "speed": 7.6,
-   "dir": 157.5,
-   "gust": 32.4,
-   "time": "2026-12-19T23:18:00Z"
+   "speed": 12.6,
+   "dir": 225.0,
+   "gust": 32.0,
+   "time": "2026-12-20T02:06:00Z"
   },
   {
    "code": "lig338",
@@ -69,10 +57,10 @@
    "lat": 44.265,
    "lon": 9.776,
    "alt": 654,
-   "speed": 10.4,
+   "speed": 25.2,
    "dir": 157.5,
-   "gust": 43.2,
-   "time": "2026-12-19T23:17:00Z"
+   "gust": 49.7,
+   "time": "2026-12-20T02:05:00Z"
   },
   {
    "code": "lig368",
@@ -81,10 +69,10 @@
    "lat": 44.278,
    "lon": 8.412,
    "alt": 216,
-   "speed": 23.8,
-   "dir": 337.5,
-   "gust": 46.4,
-   "time": "2026-12-19T23:18:00Z"
+   "speed": 12.2,
+   "dir": 315.0,
+   "gust": 48.6,
+   "time": "2026-12-20T02:06:00Z"
   },
   {
    "code": "lig299",
@@ -94,9 +82,9 @@
    "lon": 9.582,
    "alt": 6,
    "speed": 6.4,
-   "dir": 135.0,
-   "gust": 45.1,
-   "time": "2026-12-19T23:25:00Z"
+   "dir": 225.0,
+   "gust": 40.2,
+   "time": "2026-12-20T02:13:00Z"
   }
  ]
 }

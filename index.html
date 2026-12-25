@@ -129,6 +129,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cell.off { background: var(--off-bg); color: var(--off); border: 1px dotted var(--off); }
 .cell.now { box-shadow: 0 0 0 2px var(--accent); }
 .site.v-closed .strip { opacity: .55; }
+/* Wind above the launch: rows share the hour columns of the strip, highest level on top. */
+.air { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 6px; align-items: center; }
+.air .lv { font-size: 10px; line-height: 1.15; color: var(--muted); text-align: right; white-space: nowrap; }
+.acell { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 3px 0; border-radius: 3px; min-width: 0;
+  font-size: 11px; font-weight: 600; line-height: 1; color: var(--muted); border-bottom: 2px solid var(--line); }
+.acell svg { width: 11px; height: 11px; flex: none; }
+.acell.marg { color: var(--marg); background: var(--marg-bg); border-bottom-color: var(--marg); }
+.acell.stop { color: var(--stop); background: var(--stop-bg); border-bottom-color: var(--stop); }
+.aloft-warn { font-size: 12.5px; line-height: 1.35; padding: 5px 8px; border-radius: 3px; border-left: 3px solid var(--marg); background: var(--marg-bg); color: var(--ink); }
+.aloft-warn.stop { border-left-color: var(--stop); background: var(--stop-bg); }
 
 details { border-top: 1px solid var(--line); }
 summary { cursor: pointer; padding: 7px 12px; font-size: 13px; color: var(--muted); list-style-position: inside; }
@@ -186,6 +196,7 @@ footer { font-size: 12px; color: var(--muted); }
 @media (max-width: 720px) {
   h1 { font-size: 28px; }
   .row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .acell { flex-direction: column; }
   .more { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) { .tab, .chip { transition: background-color .12s; } }
@@ -232,6 +243,7 @@ footer { font-size: 12px; color: var(--muted); }
     </div>
     <ul>
       <li>Each cell is one daylight hour. The arrow shows where the wind blows to, the number is mean wind in km/h.</li>
+      <li>The two rows above the hours are the wind about 500 m and 100 m above the launch. Amber is above two thirds of your limit aloft, or blowing against the launch wind; red is above the limit. They add a warning but do not change the verdict.</li>
       <li>The compass next to each name shows the launch sector: solid green is good, amber is marginal, red is a direction to avoid.</li>
       <li>A wind direction counts as in sector within 22.5° of a listed direction, and marginal up to 40°.</li>
       <li>Light wind (below your "light" limit) is marginal, glide only, when it comes from the launch sector. From any other direction it gets its own violet mark: weak enough to launch in, but it does not come up the slope, so it is a nil-wind or tailwind take-off. From a listed lee direction it stays a no.</li>
@@ -245,6 +257,7 @@ footer { font-size: 12px; color: var(--muted); }
       <label for="limWind">Max mean wind (km/h)<input id="limWind" type="number" min="10" max="40" step="1"></label>
       <label for="limGust">Max gust (km/h)<input id="limGust" type="number" min="15" max="60" step="1"></label>
       <label for="limLight">Light below (km/h)<input id="limLight" type="number" min="0" max="12" step="1"></label>
+      <label for="limAloft">Strong wind aloft (km/h)<input id="limAloft" type="number" min="15" max="60" step="1"></label>
     </div>
   </section>
 
@@ -441,7 +454,7 @@ const minDiff = (deg, dirs) => dirs.length ? Math.min(...dirs.map(d => angDiff(d
 // ---------------------------------------------------------------------------
 // Limits (kept in this browser only).
 // ---------------------------------------------------------------------------
-const limits = { wind: 25, gust: 35, light: 5 };
+const limits = { wind: 25, gust: 35, light: 5, aloft: 30 };
 try {
   const saved = JSON.parse(localStorage.getItem("llb-limits") || "null");
   if (saved) Object.assign(limits, saved);
@@ -599,6 +612,84 @@ async function fetchModels(primary) {
 }
 
 // ---------------------------------------------------------------------------
+// Wind above the launch, interpolated from pressure levels to launch altitude + 100 m and + 500 m.
+// aloft[siteId]["YYYY-MM-DD|hour"] = [ {speed, dir} or null, one per ALOFT_STEPS ]
+// ---------------------------------------------------------------------------
+const ALOFT_STEPS = [100, 500];
+const LEVELS = [1000, 975, 950, 925, 900, 850, 800, 700];
+
+function windAt(points, alt) {
+  // points: [{ z, speed, dir }] sorted by height. Interpolates the wind vector, never extrapolates.
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if (alt < a.z || alt > b.z) continue;
+    const f = (alt - a.z) / (b.z - a.z), rad = Math.PI / 180;
+    const x = a.speed * Math.sin(a.dir * rad) * (1 - f) + b.speed * Math.sin(b.dir * rad) * f;
+    const y = a.speed * Math.cos(a.dir * rad) * (1 - f) + b.speed * Math.cos(b.dir * rad) * f;
+    return { speed: Math.hypot(x, y), dir: (Math.atan2(x, y) / rad + 360) % 360 };
+  }
+  return null;
+}
+
+function parseAloft(json) {
+  const list = Array.isArray(json) ? json : [json];
+  const out = {};
+  SITES.forEach((site, i) => {
+    const H = list[i].hourly, byHour = {};
+    H.time.forEach((t, k) => {
+      const points = LEVELS.map(l => ({ z: H[`geopotential_height_${l}hPa`]?.[k], speed: H[`wind_speed_${l}hPa`]?.[k], dir: H[`wind_direction_${l}hPa`]?.[k] }))
+        .filter(p => p.z != null && p.speed != null && p.dir != null).sort((a, b) => a.z - b.z);
+      byHour[t.slice(0, 10) + "|" + +t.slice(11, 13)] = ALOFT_STEPS.map(step => windAt(points, site.alt + step));
+    });
+    out[site.id] = byHour;
+  });
+  return out;
+}
+
+async function fetchAloft() {
+  const vars = LEVELS.flatMap(l => ["wind_speed", "wind_direction", "geopotential_height"].map(v => `${v}_${l}hPa`));
+  return parseAloft(await getJson(OM + coords() + "&hourly=" + vars.join(",")
+    + "&wind_speed_unit=kmh&forecast_days=7&timezone=Europe%2FRome", 30000));
+}
+
+// Level of one wind aloft against the wind at the launch in the same hour.
+function judgeAloft(w, h) {
+  if (w.speed > limits.aloft) return "stop";
+  if (w.speed > limits.aloft * 2 / 3 || opposed(w, h)) return "marg";
+  return "";
+}
+function opposed(w, h) { return w.speed >= 15 && h.speed >= 3 && angDiff(w.dir, h.dir) >= 120; }
+
+// Rows for the board plus one warning line about the worst hour.
+function aloftView(site, date, hours) {
+  const data = state.aloft && state.aloft[site.id];
+  const at = h => (data && data[date + "|" + h.hour]) || [];
+  let worst = null;
+  const rows = ALOFT_STEPS.map((step, i) => {
+    if (!hours.some(h => at(h)[i])) return "";
+    const cells = hours.map(h => {
+      const w = at(h)[i];
+      if (!w) return `<div class="acell">·</div>`;
+      const level = judgeAloft(w, h);
+      if (level) {
+        const score = (level === "stop" ? 1000 : 0) + w.speed;
+        if (!worst || score > worst.score) worst = { score, level, w, h, step };
+      }
+      return `<div class="acell ${level}" title="${hh(h.hour)}, ${site.alt + step} m: ${Math.round(w.speed)} km/h from ${compass(w.dir)}">${arrowSvg(w.dir)}<span>${Math.round(w.speed)}</span></div>`;
+    }).join("");
+    return `<div class="lv">+${step} m</div><div class="strip">${cells}</div>`;
+  }).reverse().join("");
+  let warn = "";
+  if (worst) {
+    const { w, h, step, level } = worst;
+    const against = opposed(w, h) ? `, against the ${compass(h.dir)} wind at the launch` : "";
+    warn = `<div class="aloft-warn ${level}"><b>${level === "stop" ? "Strong wind aloft" : "Watch the wind aloft"}:</b> ` +
+      `${compass(w.dir)} ${Math.round(w.speed)} km/h at ${site.alt + step} m around ${hh(h.hour)}${against}.</div>`;
+  }
+  return { rows, warn };
+}
+
+// ---------------------------------------------------------------------------
 // Live wind stations: ARPAL OMIRL network. value = mean wind km/h, increment = direction in degrees,
 // refDate is UTC.
 // ---------------------------------------------------------------------------
@@ -670,6 +761,21 @@ function exampleForecast() {
   return out;
 }
 
+// Invented wind aloft for the example week: veers and strengthens with height, with a northerly at the top level on day one.
+function exampleAloft(primary) {
+  const out = {};
+  SITES.forEach((site, i) => {
+    out[site.id] = {};
+    primary[site.id].forEach((d, k) => d.hours.forEach(h => {
+      const north = k === 0;
+      out[site.id][d.date + "|" + h.hour] = ALOFT_STEPS.map(step => north && step >= 500
+        ? { speed: Math.max(2, (site.alt + step) / 38 + Math.sin(h.hour + i) * 2), dir: (350 + (h.hour - 8) * 2) % 360 }
+        : { speed: h.speed * (1 + step / 2500), dir: (h.dir + step / 40) % 360 });
+    }));
+  });
+  return out;
+}
+
 // Invented model variants for the example week.
 function exampleModels(primary) {
   return ["Example A", "Example B", "Example C"].map((label, m) => {
@@ -702,7 +808,7 @@ function modelVerdicts(site, day) {
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
-const state = { forecast: exampleForecast(), models: null, stations: null, extra: null, live: false, day: 0, view: "day", area: "all", best: false, open: new Set() };
+const state = { forecast: exampleForecast(), models: null, aloft: null, stations: null, extra: null, live: false, day: 0, view: "day", area: "all", best: false, open: new Set() };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hh = h => String(h).padStart(2, "0") + ":00";
@@ -876,6 +982,7 @@ function renderDay() {
     const agree = mv.length ? `<span class="why">${mGo} of ${mv.length} other models flyable</span>` : "";
     const chips = mv.length ? `<div class="models">${mv.map(m =>
       `<span class="mchip ${m.verdict === "no" ? "" : m.verdict}">${esc(m.label)} ${m.verdict === "go" ? m.win[0] + "–" + m.win[1] : m.verdict === "marg" ? "marg." : m.verdict === "off" ? "light off" : m.verdict === "closed" ? "closed" : "no"}</span>`).join("")}</div>` : "";
+    const air = aloftView(s, date, a.hours);
     const near = nearStations(s);
     const stLine = x => {
       const calm = x.st.dir == null;
@@ -902,7 +1009,7 @@ function renderDay() {
             <div class="verdict"><span class="pill ${a.verdict}">${pill}</span>${win}${why}${agree}</div>
           </div>
         </div>
-        <div class="right"><div class="strip">${cells}</div>${chips}${nowLine}</div>
+        <div class="right">${air.rows ? `<div class="air">${air.rows}<div class="lv">Launch</div><div class="strip">${cells}</div></div>` : `<div class="strip">${cells}</div>`}${air.warn}${chips}${nowLine}</div>
       </div>
       <details data-id="${s.id}" ${state.open.has(s.id) ? "open" : ""}>
         <summary>Site notes and hourly table</summary>
@@ -959,7 +1066,7 @@ $("board").addEventListener("toggle", e => {
   const d = e.target; if (!d.dataset || !d.dataset.id) return;
   if (d.open) state.open.add(d.dataset.id); else state.open.delete(d.dataset.id);
 }, true);
-[["limWind", "wind"], ["limGust", "gust"], ["limLight", "light"]].forEach(([id, key]) => {
+[["limWind", "wind"], ["limGust", "gust"], ["limLight", "light"], ["limAloft", "aloft"]].forEach(([id, key]) => {
   $(id).value = limits[key];
   $(id).addEventListener("change", () => {
     const v = parseFloat($(id).value);
@@ -974,6 +1081,7 @@ $("board").addEventListener("toggle", e => {
 // Start: show the example week at once, then swap in the live forecast.
 // ---------------------------------------------------------------------------
 state.models = exampleModels(state.forecast);
+state.aloft = exampleAloft(state.forecast);
 render();
 setStatus("", "Loading the live forecast from Open-Meteo…");
 
@@ -1004,6 +1112,7 @@ async function loadSnapshot() {
   const fc = parseOpenMeteo(snap.primary);
   state.forecast = fc; state.day = 0; state.snapshot = true;
   state.models = snap.models ? MODELS.map(m => ({ label: m.label, fc: parseModel(snap.models, m.id, fc) })) : null;
+  state.aloft = snap.aloft ? parseAloft(snap.aloft) : null;
   state.stations = snap.stations ? parseStations(snap.stations) : null;
   snapshotStatus(new Date(snap.fetchedAt));
   render();
@@ -1014,8 +1123,9 @@ loadSnapshot().catch(() => {}).then(() => {
   fetchStations().then(st => { state.stations = st; if (state.live) liveStatus(); render(); }).catch(() => {});
   return fetchLive();
 }).then(fc => {
-  state.forecast = fc; state.models = null; state.live = true; state.day = 0;
+  state.forecast = fc; state.models = null; state.aloft = null; state.live = true; state.day = 0;
   liveStatus(); render();
+  fetchAloft().then(x => { state.aloft = x; render(); }).catch(() => {});
   return fetchModels(fc).then(m => { state.models = m; liveStatus(); render(); }).catch(() => {});
 }).catch(() => {
   if (state.snapshot) return;
